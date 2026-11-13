@@ -80,20 +80,6 @@
   }
   .btn-secondary:hover { border-color: rgba(0,229,160,0.35); color: var(--accent); background: var(--accent-dim); }
 
-  /* ── Platform badges ── */
-  .platform-row {
-    display: flex; align-items: center; justify-content: center;
-    gap: 8px; flex-wrap: wrap; padding: 24px;
-    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-    background: var(--bg2);
-  }
-  .platform-label { font-family: var(--mono); font-size: 9px; color: var(--text3); letter-spacing: 0.1em; margin-right: 8px; }
-  .platform-badge {
-    font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
-    color: var(--text2); background: var(--bg3);
-    border: 1px solid var(--border2); padding: 3px 10px; border-radius: 5px;
-  }
-
   /* ── Content ── */
   #content { max-width: 860px; margin: 0 auto; padding: 0 24px 80px; }
 
@@ -211,20 +197,13 @@
     </div>
   </div>
 
-  <!-- Platform row -->
-  <div class="platform-row">
-    <div class="platform-label">PLATFORMS</div>
-    <div class="platform-badge">KALSHI</div>
-    <div class="platform-badge">FORECASTEX</div>
-  </div>
-
   <!-- Main content -->
   <div id="content">
 
     <!-- The Advantage -->
     <div class="section">
       <div class="section-label">THE ADVANTAGE</div>
-      <div class="section-title">One pipeline. Every platform.</div>
+      <div class="section-title">One pipeline.</div>
       <div class="section-body">
         <p>Today's prediction market platforms operate as entirely independent entities, with no standardization across data structures, naming conventions, categorization, or access methods. Making sense of the landscape requires connecting to multiple fragmented sources and reconciling incompatible formats — a significant barrier for any serious data consumer.</p>
         <p>Prediction Markets Data eliminates that friction.</p>
@@ -273,6 +252,20 @@
 
         <div class="data-card">
           <div class="data-card-header">
+            <div class="data-card-icon" style="background:var(--accent-dim);">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle cx="4" cy="8" r="2.5" stroke="#00e5a0" stroke-width="1.4"/>
+                <circle cx="12" cy="8" r="2.5" stroke="#00e5a0" stroke-width="1.4"/>
+                <line x1="6.5" y1="8" x2="9.5" y2="8" stroke="#00e5a0" stroke-width="1.4"/>
+              </svg>
+            </div>
+            <div class="data-card-title">CROSS-PLATFORM ARBITRAGE & CONSENSUS</div>
+          </div>
+          <div class="data-card-body">Our cross-platform matching layer identifies equivalent markets trading simultaneously on different platforms — surfacing pricing discrepancies and arbitrage opportunities. We then blend these equivalent markets together into a Consensus view, giving one clear probability series and a richer picture of cross-platform trading activity.</div>
+        </div>
+
+        <div class="data-card">
+          <div class="data-card-header">
             <div class="data-card-icon" style="background:var(--blue-dim);">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <rect x="1" y="9" width="3" height="6" rx="1" fill="#4da6ff"/>
@@ -282,7 +275,7 @@
             </div>
             <div class="data-card-title">ORDER FLOW & LIQUIDITY</div>
           </div>
-          <div class="data-card-body">Full orderbook history, bid/ask spreads, and trade-by-trade history let you model liquidity conditions, detect order flow patterns, and assess market depth — the same analytics framework you'd apply to any exchange-traded instrument.</div>
+          <div class="data-card-body">Full trade-by-trade history lets you detect order flow patterns and utilize the same analytics framework you'd apply to any exchange-traded instrument.</div>
         </div>
 
         <div class="data-card">
@@ -296,47 +289,7 @@
             </div>
             <div class="data-card-title">OPEN INTEREST & POSITIONING</div>
           </div>
-          <div class="data-card-body">Track open interest over time and aggregate position data to understand where capital is concentrated and how exposure is building or unwinding across a given outcome.</div>
-        </div>
-
-        <div class="data-card">
-          <div class="data-card-header">
-            <div class="data-card-icon" style="background:var(--accent-dim);">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                <circle cx="4" cy="8" r="2.5" stroke="#00e5a0" stroke-width="1.4"/>
-                <circle cx="12" cy="8" r="2.5" stroke="#00e5a0" stroke-width="1.4"/>
-                <line x1="6.5" y1="8" x2="9.5" y2="8" stroke="#00e5a0" stroke-width="1.4"/>
-              </svg>
-            </div>
-            <div class="data-card-title">CROSS-PLATFORM ARBITRAGE SIGNALS</div>
-          </div>
-          <div class="data-card-body">Our cross-platform matching layer identifies equivalent markets trading simultaneously on different platforms — surfacing pricing discrepancies and arbitrage opportunities that are invisible when platforms are viewed in isolation.</div>
-        </div>
-
-        <div class="data-card">
-          <div class="data-card-header">
-            <div class="data-card-icon" style="background:var(--red-dim);">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="5" r="2.5" stroke="#ff4d6d" stroke-width="1.4"/>
-                <path d="M3 13c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="#ff4d6d" stroke-width="1.4" stroke-linecap="round"/>
-              </svg>
-            </div>
-            <div class="data-card-title">SMART MONEY & WALLET ANALYTICS</div>
-          </div>
-          <div class="data-card-body">Profile individual wallets by historical performance and monitor cohort-level behavior. Get alerted in real time when a flagged high-performing wallet executes a new position — including the market, direction, and size — before the broader market catches on.</div>
-        </div>
-
-        <div class="data-card">
-          <div class="data-card-header">
-            <div class="data-card-icon" style="background:var(--blue-dim);">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                <path d="M2 8 Q5 3 8 8 Q11 13 14 8" stroke="#4da6ff" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-                <circle cx="14" cy="8" r="1.5" fill="#4da6ff"/>
-              </svg>
-            </div>
-            <div class="data-card-title">REAL-TIME STREAMING</div>
-          </div>
-          <div class="data-card-body">For latency-sensitive applications, our WebSocket infrastructure delivers live trades, market lifecycle events, and wallet activity as they happen — no polling required.</div>
+          <div class="data-card-body">Track open interest over time to understand where capital is concentrated and how exposure is building or unwinding across a given outcome.</div>
         </div>
 
       </div>
