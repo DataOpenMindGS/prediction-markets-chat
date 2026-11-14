@@ -38,7 +38,8 @@
 
   #main { flex:1; padding:16px; display:flex; justify-content:center; }
   .panel { width:100%; max-width:760px; background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius); padding:18px; animation:fadeUp 0.2s ease; align-self:flex-start; }
-  .meta { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; min-height:22px; }
+  .meta { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; min-height:22px; }
+  .hints { display:flex; gap:6px; flex-wrap:wrap; }
   .tag { font-family:var(--mono); font-size:9px; letter-spacing:0.07em; text-transform:uppercase; padding:3px 8px; border-radius:4px; background:var(--bg4); color:var(--text3); border:1px solid var(--border); white-space:nowrap; }
   .tag.hint { color:var(--amber); background:var(--amber-dim); border-color:rgba(240,165,0,0.3); }
   .tag.wrong { color:var(--red); background:var(--red-dim); border-color:rgba(255,77,109,0.3); }
@@ -153,7 +154,7 @@
   </div>
 
   <div id="score-bar">
-    <div class="howto">Read the market names and odds, then name the country the event is about. 3 guesses: 3 points for the first, 2 for the second, 1 for the third.</div>
+    <div class="howto">Read the market names and odds, then name the country the event is about. 3 guesses: 3 points for the first, 2 for the second, 1 for the third. Miss once and you get the continent; miss twice and you get the first letter.</div>
     <div class="stats">
       <div class="stat"><b id="s-score">0</b><span>Score</span></div>
       <div class="stat"><b id="s-streak">0</b><span>Streak</span></div>
@@ -165,8 +166,8 @@
   <div id="main">
     <div class="panel" id="card">
       <div class="meta">
-        <span id="hint-cat" class="tag">Category hidden</span>
-        <span id="hint-letter"></span>
+        <span id="category" class="tag"></span>
+        <span id="hints" class="hints"></span>
       </div>
       <div class="title" id="title">Loading markets…</div>
       <div class="markets" id="markets"></div>
@@ -262,9 +263,8 @@ async function newRound() {
   }).join('');
   const extra = current.n_markets - current.markets.length;
   $('more').textContent = extra > 0 ? `+ ${extra} more market${extra > 1 ? 's' : ''} not shown` : '';
-  $('hint-cat').textContent = 'Category hidden';
-  $('hint-cat').className = 'tag';
-  $('hint-letter').innerHTML = '';
+  $('category').textContent = [current.category, current.subcategory].filter(Boolean).join(' › ');
+  $('hints').innerHTML = '';
   $('inp').value = ''; $('inp').disabled = false; $('btn-skip').disabled = false;
   let info = `${current.total_events} markets · ${current.total_countries} countries`;
   if (current.built_at) {
@@ -290,9 +290,11 @@ function renderStats() {
   $('s-round').textContent = state.round;
 }
 
-function showCategory(category, subcategory) {
-  $('hint-cat').textContent = [category, subcategory].filter(Boolean).join(' › ');
-  $('hint-cat').className = 'tag hint';
+function showHints(continent, firstLetter) {
+  const chips = [];
+  if (continent) chips.push(`<span class="tag hint">${esc(continent)}</span>`);
+  if (firstLetter) chips.push(`<span class="tag hint">Starts with “${esc(firstLetter)}”</span>`);
+  $('hints').innerHTML = chips.join('');
 }
 
 async function submitGuess() {
@@ -317,10 +319,7 @@ async function submitGuess() {
   }
   tries.push(code);
   if (r.done) { state.streak = 0; finish(r, false); return; }
-  if (r.hints) {
-    showCategory(r.hints.category, r.hints.subcategory);
-    if (r.hints.first_letter) $('hint-letter').innerHTML = `<span class="tag hint">Starts with “${esc(r.hints.first_letter)}”</span>`;
-  }
+  if (r.hints) showHints(r.hints.continent, r.hints.first_letter);
   $('inp').value = ''; selected = null; updateGuessBtn(); renderTries(); $('inp').focus();
 }
 
@@ -339,7 +338,7 @@ function finish(r, win, skipped) {
   done = true;
   $('inp').value = ''; $('inp').disabled = true; selected = null; updateGuessBtn(); closeList();
   $('btn-skip').disabled = true;
-  showCategory(r.category, r.subcategory);
+  showHints(r.answer.continent, null);
   const name = r.answer.name;
   $('result').className = 'result show ' + (win ? 'win' : 'lose');
   $('res-big').textContent = win ? `${name} — +${r.points} point${r.points > 1 ? 's' : ''}` : `It was ${name}`;
