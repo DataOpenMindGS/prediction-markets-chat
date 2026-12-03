@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Data</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#090d12; --bg2:#0f1419; --bg3:#161c24; --bg4:#1d2630;
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+    --accent:#00e5a0; --accent2:#00b87a; --accent-dim:rgba(0,229,160,0.12);
+    --red:#ff4d6d; --red-dim:rgba(255,77,109,0.12);
+    --amber:#f0a500; --amber-dim:rgba(240,165,0,0.12);
+    --blue:#4da6ff; --blue-dim:rgba(77,166,255,0.12);
+    --purple:#a78bfa; --purple-dim:rgba(167,139,250,0.12);
+    --text:#f0f2f5; --text2:#c8cdd4; --text3:#8a9099;
+    --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif; --radius:10px;
+  }
+  html,body { min-height:100%; background:var(--bg); color:var(--text); font-family:var(--sans); font-size:14px; line-height:1.6; }
+  #app { display:flex; flex-direction:column; min-height:100vh; }
+  #header { display:flex; align-items:center; justify-content:space-between; padding:11px 16px; background:var(--bg2); border-bottom:1px solid var(--border); flex-shrink:0; position:sticky; top:42px; z-index:100; }
+  .header-left { display:flex; align-items:center; gap:10px; }
+  .logo-box { width:30px; height:30px; background:var(--accent); border-radius:7px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .header-title { font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:0.08em; color:var(--text); }
+  .header-sub { font-family:var(--mono); font-size:10px; color:var(--text3); letter-spacing:0.06em; margin-top:1px; }
+  .live-badge { display:flex; align-items:center; gap:5px; font-family:var(--mono); font-size:10px; color:var(--amber); letter-spacing:0.06em; }
+  #filter-bar { background:var(--bg2); border-bottom:1px solid var(--border); padding:12px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; flex-shrink:0; }
+  .filter-group { display:flex; flex-direction:column; gap:4px; min-width:160px; flex:1; }
+  .filter-label { font-family:var(--mono); font-size:9px; color:var(--text3); letter-spacing:0.08em; text-transform:uppercase; }
+  select, input[type="text"] { background:var(--bg3); border:1px solid var(--border2); border-radius:7px; padding:6px 10px; color:var(--text2); font-family:var(--mono); font-size:11px; width:100%; transition:border-color 0.15s; }
+  select { cursor:pointer; appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a9099' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 8px center; padding-right:24px; }
+  select:focus, input[type="text"]:focus { outline:none; border-color:rgba(0,229,160,0.35); color:var(--text); }
+  select option { background:var(--bg3); color:var(--text2); }
+  input[type="text"]::placeholder { color:var(--text3); }
+  #results-bar { display:flex; align-items:center; padding:8px 16px; border-bottom:1px solid var(--border); flex-shrink:0; }
+  #results-count { font-family:var(--mono); font-size:11px; color:var(--text3); letter-spacing:0.04em; }
+  #main { flex:1; padding:16px; }
+  .state-box { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; gap:12px; text-align:center; }
+  .state-title { font-family:var(--mono); font-size:13px; color:var(--text2); letter-spacing:0.04em; }
+  .state-sub { font-size:12px; color:var(--text3); max-width:280px; line-height:1.6; }
+  .spinner { width:20px; height:20px; border:2px solid var(--border2); border-top-color:var(--accent); border-radius:50%; animation:spin 0.7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── Grid ── */
+  #grid-wrap { overflow-x:auto; background:var(--bg2); border:1px solid var(--border); border-radius:10px; }
+  #grid { width:100%; min-width:860px; border-collapse:collapse; table-layout:fixed; }
+  #grid > thead > tr > th { font-family:var(--mono); font-size:9px; font-weight:500; color:var(--text3); letter-spacing:0.08em; text-transform:uppercase; padding:10px 6px; text-align:center; border-bottom:1px solid var(--border2); background:var(--bg2); }
+  #grid > thead > tr > th.col-company { text-align:left; padding-left:14px; width:260px; }
+  #grid > thead > tr > th.col-total { width:70px; }
+  #grid > tbody > tr > td { padding:6px; border-bottom:1px solid var(--border); text-align:center; vertical-align:middle; }
+  #grid > tbody > tr.company-row:hover > td { background:rgba(255,255,255,0.015); }
+  #grid > tbody > tr > td.cell-company { text-align:left; padding-left:14px; }
+  .company-wrap { display:flex; align-items:center; gap:10px; min-width:0; }
+  .company-logo-placeholder { width:30px; height:30px; border-radius:7px; flex-shrink:0; background:var(--bg3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:9px; font-weight:500; color:var(--text3); }
+  .company-name { font-size:13px; font-weight:500; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ticker-badge { font-family:var(--mono); font-size:9px; padding:0 6px; border-radius:4px; background:var(--blue-dim); color:var(--blue); border:1px solid rgba(77,166,255,0.2); letter-spacing:0.06em; display:inline-block; margin-top:2px; }
+  .count-cell { font-family:var(--mono); font-size:13px; font-weight:500; border-radius:7px; padding:6px 0; background:var(--accent-dim); color:var(--accent); border:1px solid rgba(0,229,160,0.15); cursor:pointer; transition:background 0.15s,border-color 0.15s; }
+  .count-cell:hover { border-color:rgba(0,229,160,0.45); }
+  .count-cell.open { background:var(--accent); color:#090d12; border-color:var(--accent); }
+  .count-cell.zero { background:var(--bg3); color:rgba(138,144,153,0.45); border-color:transparent; cursor:default; }
+  .total-cell { font-family:var(--mono); font-size:13px; font-weight:500; color:var(--text2); }
+  #grid > tbody > tr.detail-row > td { padding:0 10px 10px; text-align:left; background:var(--bg2); }
+
+  /* ── Event list ── */
+  .detail-panel { background:var(--bg3); border:1px solid var(--border2); border-radius:10px; animation:fadeUp 0.2s ease; overflow:hidden; }
+  .detail-head { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-bottom:1px solid var(--border); }
+  .detail-title { font-family:var(--mono); font-size:10px; color:var(--text2); letter-spacing:0.06em; text-transform:uppercase; }
+  .panel-close { background:none; border:none; color:var(--text3); cursor:pointer; font-size:14px; padding:0 4px; line-height:1; transition:color 0.15s; }
+  .panel-close:hover { color:var(--text); }
+  .event-row { display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.15s; }
+  .event-row:hover { background:rgba(255,255,255,0.02); }
+  .event-row.open { background:var(--bg4); }
+  .event-chevron { font-size:9px; color:var(--text3); width:10px; flex-shrink:0; transition:transform 0.2s; }
+  .event-row.open .event-chevron { transform:rotate(90deg); }
+  .event-title { flex:1; min-width:0; font-size:12px; font-weight:500; color:var(--text); line-height:1.5; }
+  .event-tags { display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; flex-shrink:0; max-width:45%; }
+  .tag { font-family:var(--mono); font-size:9px; letter-spacing:0.05em; padding:2px 7px; border-radius:4px; background:var(--bg4); color:var(--text2); border:1px solid var(--border); white-space:nowrap; }
+  .tag.metric { color:var(--purple); background:var(--purple-dim); border-color:rgba(167,139,250,0.22); }
+  .tag.period { color:var(--blue); background:var(--blue-dim); border-color:rgba(77,166,255,0.22); }
+  .tag.place { color:var(--amber); background:var(--amber-dim); border-color:rgba(240,165,0,0.22); }
+  .event-stat { font-family:var(--mono); font-size:11px; color:var(--text2); width:76px; text-align:right; flex-shrink:0; }
+  .event-stat .lbl { display:block; font-size:8px; color:var(--text3); letter-spacing:0.08em; }
+  .status-dot { font-size:9px; flex-shrink:0; }
+  .detail-empty, .panel-loading { display:flex; align-items:center; justify-content:center; padding:18px; font-family:var(--mono); font-size:11px; color:var(--text3); letter-spacing:0.06em; }
+
+  /* ── Markets and prices ── */
+  .markets-panel { background:var(--bg2); border-bottom:1px solid var(--border); padding:8px 12px 12px 32px; animation:fadeUp 0.2s ease; }
+  .trades-table { width:100%; border-collapse:collapse; }
+  .trades-table th { font-family:var(--mono); font-size:9px; color:var(--text3); letter-spacing:0.08em; text-transform:uppercase; padding:4px 8px; text-align:left; border-bottom:1px solid var(--border); }
+  .trades-table td { font-family:var(--mono); font-size:11px; color:var(--text2); padding:5px 8px; border-bottom:1px solid var(--border); }
+  .trades-table tr.market-row { cursor:pointer; }
+  .trades-table tr.market-row:hover td { background:rgba(255,255,255,0.02); }
+  .trades-table tr.market-row.open td { background:var(--bg4); }
+  .trades-table tr.chart-row td { padding:10px 8px 12px; background:var(--bg3); }
+  .panel-wrap { position:relative; height:160px; }
+  .panel-stats { display:flex; gap:16px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border); flex-wrap:wrap; }
+  .stat { display:flex; flex-direction:column; gap:2px; }
+  .stat-label { font-family:var(--mono); font-size:9px; color:var(--text3); letter-spacing:0.06em; text-transform:uppercase; }
+  .stat-value { font-family:var(--mono); font-size:13px; font-weight:500; color:var(--text); }
+  .stat-value.up { color:var(--accent); }
+  .stat-value.down { color:var(--red); }
+  .hint { font-family:var(--mono); font-size:9px; color:var(--text3); letter-spacing:0.06em; margin-top:6px; }
+
+  /* ── Site Nav ── */
+  #site-nav { display:flex; align-items:center; justify-content:space-between; padding:0 16px; height:42px; background:var(--bg2); border-bottom:1px solid rgba(255,255,255,0.1); flex-shrink:0; position:sticky; top:0; z-index:200; }
+  .site-nav-left { display:flex; align-items:center; gap:10px; }
+  .site-nav-logo { width:24px; height:24px; background:var(--accent); border-radius:5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .site-nav-brand { font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:0.1em; color:var(--text); white-space:nowrap; }
+  .site-nav-divider { width:1px; height:16px; background:var(--border2); margin:0 6px; }
+  .site-nav-links { display:flex; align-items:center; gap:2px; }
+  .site-nav-links a { font-family:var(--mono); font-size:10px; letter-spacing:0.07em; color:var(--text3); text-decoration:none; padding:4px 9px; border-radius:5px; border:1px solid transparent; transition:color 0.15s,background 0.15s,border-color 0.15s; white-space:nowrap; }
+  .site-nav-links a:hover { color:var(--accent); background:var(--accent-dim); }
+  .site-nav-links a.active { color:var(--accent); background:var(--accent-dim); border-color:rgba(0,229,160,0.22); }
+  .site-nav-right { display:flex; align-items:center; }
+
+  @media (max-width: 760px) {
+    .event-row { flex-wrap:wrap; }
+    .event-tags { max-width:100%; justify-content:flex-start; order:3; width:100%; padding-left:20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="site-nav">
+  <div class="site-nav-left">
+    <div class="site-nav-logo">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+        <polyline points="1,12 5,5 9,9 13,4" stroke="#090d12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="13" cy="4" r="1.8" fill="#090d12"/>
+      </svg>
+    </div>
+    <div class="site-nav-brand">PREDICTION MARKETS DATA</div>
+    <div class="site-nav-divider"></div>
+    <div class="site-nav-links">
+        <a href="index.html">HOME</a>
+        <a href="explorer.html">EXPLORER</a>
+        <a href="world-map.html">WORLD MAP</a>
+        <a href="companies.html">COMPANY MARKETS</a>
+        <a href="company-data.html">COMPANY DATA</a>
+        <a href="macro-data.html" class="active">MACRO DATA</a>
+        <a href="new-events.html">NEW EVENTS</a>
+        <a href="flows.html">FLOWS</a>
+
+        <a href="market-cap.html">MARKET CAP</a>
+        <a href="analysis.html">ANALYSIS</a>
+        <a href="country-game.html">GAME</a>
+      </div>
+  </div>
+  <div class="site-nav-right"></div>
+</div>
+
+  <div id="header">
+    <div class="header-left">
+      <div class="logo-box">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="2" width="3.5" height="3.5" rx="0.8" fill="#090d12"/>
+          <rect x="6.25" y="2" width="3.5" height="3.5" rx="0.8" fill="#090d12"/>
+          <rect x="10.5" y="2" width="3.5" height="3.5" rx="0.8" fill="#090d12" opacity="0.5"/>
+          <rect x="2" y="6.25" width="3.5" height="3.5" rx="0.8" fill="#090d12"/>
+          <rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.8" fill="#090d12" opacity="0.5"/>
+          <rect x="10.5" y="6.25" width="3.5" height="3.5" rx="0.8" fill="#090d12"/>
+          <rect x="2" y="10.5" width="3.5" height="3.5" rx="0.8" fill="#090d12" opacity="0.5"/>
+          <rect x="6.25" y="10.5" width="3.5" height="3.5" rx="0.8" fill="#090d12"/>
+          <rect x="10.5" y="10.5" width="3.5" height="3.5" rx="0.8" fill="#090d12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="header-title">MACRO DATA</div>
+        <div class="header-sub">CONSENSUS MACRO EVENTS · METRICS AND REFERENCE PERIODS BY COUNTRY</div>
+      </div>
+    </div>
+    <div class="live-badge">EOD</div>
+  </div>
+
+  <div id="filter-bar">
+    <div class="filter-group" style="max-width:280px;">
+      <div class="filter-label">Country</div>
+      <input type="text" id="f-search" placeholder="Search countries" oninput="render()">
+    </div>
+    <div class="filter-group" style="max-width:180px;">
+      <div class="filter-label">Events</div>
+      <select id="f-mode" onchange="setMode(this.value)">
+        <option value="active" selected>Active Only</option>
+        <option value="all">All</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="results-bar">
+    <div id="results-count">Loading countries...</div>
+  </div>
+
+  <div id="main">
+    <div class="state-box" id="state-box">
+      <div class="spinner"></div>
+      <div class="state-title">LOADING MACRO DATA</div>
+    </div>
+    <div id="grid-wrap" style="display:none;">
+      <table id="grid">
+        <thead id="grid-head"></thead>
+        <tbody id="grid-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API_BASE        = 'https://api.dataopenmind.com/public/cons';
+  const GRID_URL        = API_BASE + '/get_country_grid';
+  const EVENTS_URL      = API_BASE + '/get_country_events';
+  const GET_MARKETS     = API_BASE + '/get_macro_markets';
+  const OMD_PRICES      = API_BASE + '/get_macro_daily_prices';
+  // Column order for the Macro Stats further subcategories; any other one is appended after these.
+  const COLUMN_ORDER    = ['Inflation', 'Employment', 'Growth', 'Production', 'Consumer', 'Housing',
+                           'Trade', 'Debt', 'Transportation', 'Education'];
+
+  let grid        = [];     // [{country, country_name, counts: {further_subcategory: {active, total}}, active, total}]
+  let columns     = [];
+  let mode        = 'active';
+  let openCell    = null;   // {country, sub}
+  const eventsCache    = {};
+  const marketsCache   = {};
+  const chartInstances = {};
+
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function escapeHTML(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function fmtVol(v) {
+    if(v==null) return 'N/A';
+    if(v>=1e6) return '$'+(v/1e6).toFixed(1)+'M';
+    if(v>=1e3) return '$'+(v/1e3).toFixed(0)+'K';
+    return '$'+Math.round(v);
+  }
+  function parseDate(s) { return s ? new Date(s + 'T00:00:00') : null; }
+  function fmtShortDate(s) { const d=parseDate(s); return d ? (d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2) : ''; }
+  function countOf(c, sub) { const x = c.counts[sub]; return x ? (mode === 'active' ? x.active : x.total) : 0; }
+  function totalOf(c) { return mode === 'active' ? c.active : c.total; }
+  function cellKey(country, sub) { return country + '\u0001' + sub; }
+
+  // Reference period label (calendar periods; macro statistics have no fiscal calendar).
+  function periodLabel(e) {
+    const start = parseDate(e.period_start_date), end = parseDate(e.period_end_date);
+    switch(e.period_type) {
+      case 'Month':
+        return end ? MONTHS[end.getMonth()] + ' ' + end.getFullYear() : 'Month';
+      case 'Quarter':
+        return end ? 'Q' + (Math.floor(end.getMonth() / 3) + 1) + ' ' + end.getFullYear() : 'Quarter';
+      case 'Year':
+        if(start && end && start.getFullYear() !== end.getFullYear()) return start.getFullYear() + '-' + end.getFullYear();
+        return end ? String(end.getFullYear()) : 'Year';
+      case 'Week':
+        return end ? 'Week ending ' + fmtShortDate(e.period_end_date) : 'Week';
+      case 'Day':
+        return end ? fmtShortDate(e.period_end_date) : 'Day';
+      case 'Deadline':
+        return end ? 'By ' + fmtShortDate(e.period_end_date) : 'Deadline';
+      default:
+        return null;
+    }
+  }
+
+  async function init() {
+    try {
+      const res  = await fetch(GRID_URL);
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      grid = json.countries || [];
+      const present = new Set();
+      grid.forEach(function(c) { Object.keys(c.counts).forEach(function(s) { present.add(s); }); });
+      columns = COLUMN_ORDER.filter(function(s) { return present.has(s); })
+        .concat(Array.from(present).filter(function(s) { return COLUMN_ORDER.indexOf(s) === -1; }).sort());
+      renderHead();
+      render();
+    } catch(e) {
+      showState('error'); console.error(e);
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    openCell = null;
+    render();
+  }
+
+  // Columns with no events in the current mode are hidden
+  function visibleColumns(rows) {
+    return columns.filter(function(s) { return rows.some(function(c) { return countOf(c, s) > 0; }); });
+  }
+
+  function renderHead(cols) {
+    document.getElementById('grid-head').innerHTML = '<tr><th class="col-company">Country</th>' +
+      (cols || columns).map(function(s) { return '<th>' + escapeHTML(s) + '</th>'; }).join('') +
+      '<th class="col-total">Total</th></tr>';
+  }
+
+  function visibleCountries() {
+    const q = document.getElementById('f-search').value.trim().toLowerCase();
+    return grid
+      .filter(function(c) { return totalOf(c) > 0; })
+      .filter(function(c) { return !q || c.country_name.toLowerCase().indexOf(q) !== -1 || c.country.toLowerCase().indexOf(q) !== -1; })
+      .sort(function(a, b) { return totalOf(b) - totalOf(a) || b.total - a.total || a.country_name.localeCompare(b.country_name); });
+  }
+
+  function render() {
+    const rows = visibleCountries();
+    const cols = visibleColumns(rows);
+    const totalEvents = rows.reduce(function(a, c) { return a + totalOf(c); }, 0);
+    document.getElementById('results-count').textContent =
+      rows.length + ' countr' + (rows.length !== 1 ? 'ies' : 'y') + ' · ' + totalEvents.toLocaleString() +
+      (mode === 'active' ? ' active' : '') + ' event' + (totalEvents !== 1 ? 's' : '');
+
+    if(!rows.length) { showState('empty'); return; }
+    renderHead(cols);
+    document.getElementById('state-box').style.display = 'none';
+    document.getElementById('grid-wrap').style.display = 'block';
+    Object.keys(chartInstances).forEach(function(k) { chartInstances[k].destroy(); delete chartInstances[k]; });
+
+    const body = document.getElementById('grid-body');
+    body.innerHTML = '';
+    rows.forEach(function(c) {
+      const tr = document.createElement('tr');
+      tr.className = 'company-row';
+      let html = '<td class="cell-company"><div class="company-wrap">' +
+        '<div class="company-logo-placeholder">' + escapeHTML(c.country) + '</div>' +
+        '<div style="min-width:0;"><div class="company-name">' + escapeHTML(c.country_name) + '</div></div></div></td>';
+      cols.forEach(function(s) {
+        const n = countOf(c, s);
+        const isOpen = openCell && openCell.country === c.country && openCell.sub === s;
+        html += '<td>' + (n
+          ? '<div class="count-cell' + (isOpen ? ' open' : '') + '" data-sub="' + escapeHTML(s) + '">' + n + '</div>'
+          : '<div class="count-cell zero">0</div>') + '</td>';
+      });
+      html += '<td class="total-cell">' + totalOf(c) + '</td>';
+      tr.innerHTML = html;
+      tr.querySelectorAll('.count-cell[data-sub]').forEach(function(el) {
+        el.onclick = function() { toggleCell(c.country, el.dataset.sub); };
+      });
+      body.appendChild(tr);
+      if(openCell && openCell.country === c.country) body.appendChild(buildDetailRow(c, openCell.sub, cols.length));
+    });
+  }
+
+  function toggleCell(country, sub) {
+    openCell = (openCell && openCell.country === country && openCell.sub === sub) ? null : { country: country, sub: sub };
+    render();
+  }
+
+  // ── Events for one country + further subcategory ──
+  function buildDetailRow(c, sub, nCols) {
+    const tr = document.createElement('tr');
+    tr.className = 'detail-row';
+    const td = document.createElement('td');
+    td.colSpan = nCols + 2;
+    const panel = document.createElement('div');
+    panel.className = 'detail-panel';
+    panel.innerHTML = '<div class="detail-head"><div class="detail-title">' + escapeHTML(c.country_name) + ' · ' + escapeHTML(sub) +
+      ' · ' + countOf(c, sub) + (mode === 'active' ? ' active' : '') + ' event' + (countOf(c, sub) !== 1 ? 's' : '') + '</div>' +
+      '<button class="panel-close" title="Close">&#10005;</button></div>' +
+      '<div class="detail-body"><div class="panel-loading">Loading events...</div></div>';
+    panel.querySelector('.panel-close').onclick = function() { openCell = null; render(); };
+    td.appendChild(panel);
+    tr.appendChild(td);
+    loadEvents(c.country, sub, panel.querySelector('.detail-body'));
+    return tr;
+  }
+
+  async function loadEvents(country, sub, bodyEl) {
+    const key = cellKey(country, sub);
+    try {
+      if(!eventsCache[key]) {
+        const res = await fetch(EVENTS_URL + '?country=' + encodeURIComponent(country) + '&further_subcategory=' + encodeURIComponent(sub));
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        eventsCache[key] = (await res.json()).data || [];
+      }
+      const events = eventsCache[key].filter(function(e) { return mode === 'all' || e.is_active; });
+      if(!openCell || cellKey(openCell.country, openCell.sub) !== key) return;
+      if(!events.length) { bodyEl.innerHTML = '<div class="detail-empty">No events found.</div>'; return; }
+      bodyEl.innerHTML = '';
+      events.forEach(function(e) { bodyEl.appendChild(buildEventRow(e)); });
+    } catch(err) {
+      bodyEl.innerHTML = '<div class="detail-empty">Failed to load events.</div>';
+      console.error(err);
+    }
+  }
+
+  function buildEventRow(e) {
+    const wrap = document.createElement('div');
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    const period = periodLabel(e);
+    let tags = '';
+    if(e.metric_name) tags += '<span class="tag metric">' + escapeHTML(e.metric_name) + '</span>';
+    if(e.measure) tags += '<span class="tag">' + escapeHTML(e.measure) + '</span>';
+    if(e.region) tags += '<span class="tag place">' + escapeHTML(e.region) + '</span>';
+    if(e.sector) tags += '<span class="tag place">' + escapeHTML(e.sector) + '</span>';
+    if(e.counterpart_country) tags += '<span class="tag place">vs ' + escapeHTML(e.counterpart_country) + '</span>';
+    if(period) tags += '<span class="tag period">' + escapeHTML(period) + '</span>';
+    const dot = e.is_active
+      ? '<span class="status-dot" style="color:var(--accent);" title="Active">●</span>'
+      : '<span class="status-dot" style="color:var(--text3);" title="Closed">●</span>';
+    row.innerHTML = '<span class="event-chevron">&#9654;</span>' + dot +
+      '<div class="event-title">' + escapeHTML(e.event_title) + '</div>' +
+      '<div class="event-tags">' + tags + '</div>' +
+      '<div class="event-stat"><span class="lbl">VOLUME</span>' + fmtVol(e.event_volume) + '</div>' +
+      '<div class="event-stat"><span class="lbl">OPEN INT.</span>' + (e.open_interest_usd != null ? fmtVol(e.open_interest_usd) : '—') + '</div>' +
+      '<div class="event-stat"><span class="lbl">EXPIRES</span>' + (e.expiration_date ? fmtShortDate(e.expiration_date) : '—') + '</div>';
+    row.onclick = function() { toggleMarkets(e, row, wrap); };
+    wrap.appendChild(row);
+    return wrap;
+  }
+
+  // ── Markets for one event ──
+  async function toggleMarkets(e, row, wrap) {
+    const existing = wrap.querySelector('.markets-panel');
+    if(existing) { existing.remove(); row.classList.remove('open'); return; }
+    row.classList.add('open');
+    const panel = document.createElement('div');
+    panel.className = 'markets-panel';
+    panel.innerHTML = '<div class="panel-loading">Loading markets...</div>';
+    wrap.appendChild(panel);
+    try {
+      if(!marketsCache[e.event_id]) {
+        const res = await fetch(GET_MARKETS + '?event_id=' + encodeURIComponent(e.event_id));
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        marketsCache[e.event_id] = Array.isArray(json) ? json : (json.data || []);
+      }
+      // Active markets first for an active event, then by volume
+      const markets = marketsCache[e.event_id].slice().sort(function(a, b) {
+        return (e.is_active ? (b.is_active ? 1 : 0) - (a.is_active ? 1 : 0) : 0) || (b.market_volume || 0) - (a.market_volume || 0);
+      });
+      if(!markets.length) { panel.innerHTML = '<div class="panel-loading">No markets found for this event.</div>'; return; }
+      const table = document.createElement('table');
+      table.className = 'trades-table';
+      table.innerHTML = '<thead><tr><th>Market</th><th>Yes %</th><th>Volume</th><th>Expires</th></tr></thead>';
+      const tbody = document.createElement('tbody');
+      markets.forEach(function(m) { tbody.appendChild(buildMarketRow(m)); });
+      table.appendChild(tbody);
+      panel.innerHTML = '';
+      panel.appendChild(table);
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = 'Click a market for its daily price history';
+      panel.appendChild(hint);
+    } catch(err) {
+      panel.innerHTML = '<div class="panel-loading">Failed to load markets.</div>';
+      console.error(err);
+    }
+  }
+
+  function buildMarketRow(m) {
+    const tr = document.createElement('tr');
+    tr.className = 'market-row';
+    const prob  = m.yes_price != null ? Math.round(m.yes_price * 100) + '%' : 'N/A';
+    const color = m.yes_price > 0.65 ? 'var(--accent)' : m.yes_price < 0.40 ? 'var(--red)' : 'var(--amber)';
+    const dot   = m.is_active ? '<span style="color:var(--accent);font-size:9px;">●</span>' : '<span style="color:var(--text3);font-size:9px;">●</span>';
+    const label = escapeHTML(m.market_subtitle && m.market_subtitle !== 'Not available' && m.market_subtitle !== 'Yes' ? m.market_subtitle : m.market_title);
+    tr.innerHTML = '<td>' + dot + ' ' + label + '</td>' +
+      '<td style="color:' + color + ';font-weight:500;">' + prob + '</td>' +
+      '<td>' + fmtVol(m.market_volume) + '</td>' +
+      '<td style="color:var(--text3);">' + (m.expiration_date ? fmtShortDate(m.expiration_date) : 'N/A') + '</td>';
+    tr.onclick = function() { togglePriceChart(m, tr); };
+    return tr;
+  }
+
+  // ── Daily price history for one market ──
+  async function togglePriceChart(m, tr) {
+    const next = tr.nextElementSibling;
+    if(next && next.classList.contains('chart-row')) {
+      if(chartInstances[m.market_id]) { chartInstances[m.market_id].destroy(); delete chartInstances[m.market_id]; }
+      next.remove(); tr.classList.remove('open'); return;
+    }
+    tr.classList.add('open');
+    const chartRow = document.createElement('tr');
+    chartRow.className = 'chart-row';
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.innerHTML = '<div class="panel-loading">Loading prices...</div>';
+    chartRow.appendChild(td);
+    tr.insertAdjacentElement('afterend', chartRow);
+    try {
+      const res  = await fetch(OMD_PRICES + '?market_id=' + encodeURIComponent(m.market_id) + '&days_history=-1');
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const rows = await res.json();
+      const prices = (rows || []).filter(function(r) { return r.outcome === 'Yes' && r.close_price != null; })
+        .sort(function(a, b) { return a.end_period_date.localeCompare(b.end_period_date); });
+      if(!prices.length) { td.innerHTML = '<div class="panel-loading">No price history available.</div>'; return; }
+      const labels = prices.map(function(p) { return fmtShortDate(p.end_period_date); });
+      const data   = prices.map(function(p) { return Math.round(parseFloat(p.close_price) * 1000) / 10; });
+      const first = data[0], prev = data.length > 1 ? data[data.length - 2] : data[0], curr = data[data.length - 1];
+      const chAll = curr - first, ch1d = curr - prev;
+      const canvasId = 'chart-' + m.market_id.replace(/[^a-z0-9]/gi, '_');
+      td.innerHTML = '<div class="panel-wrap"><canvas id="' + canvasId + '"></canvas></div>' +
+        '<div class="panel-stats">' +
+          '<div class="stat"><div class="stat-label">Last close</div><div class="stat-value">' + curr.toFixed(1) + '%</div></div>' +
+          '<div class="stat"><div class="stat-label">1D Change</div><div class="stat-value ' + (ch1d >= 0 ? 'up' : 'down') + '">' + (ch1d >= 0 ? '+' : '') + ch1d.toFixed(1) + '%</div></div>' +
+          '<div class="stat"><div class="stat-label">All-Time Change</div><div class="stat-value ' + (chAll >= 0 ? 'up' : 'down') + '">' + (chAll >= 0 ? '+' : '') + chAll.toFixed(1) + '%</div></div>' +
+          '<div class="stat" style="margin-left:auto;"><div class="stat-label">As of</div><div class="stat-value" style="font-size:11px;">' + escapeHTML(labels[labels.length - 1]) + ' close</div></div>' +
+        '</div>';
+      const tick = { color:'#8a9099', font:{ family:"'IBM Plex Mono',monospace", size:11 } };
+      const yMin = Math.max(0, Math.min.apply(null, data) - 5), yMax = Math.min(100, Math.max.apply(null, data) + 5);
+      chartInstances[m.market_id] = new Chart(document.getElementById(canvasId), {
+        type: 'line',
+        data: { labels: labels, datasets: [{ data: data, borderColor:'#00e5a0', borderWidth:1.5, pointRadius:data.length > 60 ? 0 : 2,
+          pointHoverRadius:5, fill:true, backgroundColor:'rgba(0,229,160,0.08)', tension:0.3 }] },
+        options: { responsive:true, maintainAspectRatio:false, animation:{ duration:400 }, interaction:{ mode:'index', intersect:false },
+          plugins: { legend:{ display:false }, tooltip:{ backgroundColor:'#161c24', borderColor:'rgba(255,255,255,0.1)', borderWidth:1,
+            titleColor:'#8a9099', bodyColor:'#f0f2f5', titleFont:{ family:"'IBM Plex Mono',monospace", size:10 },
+            bodyFont:{ family:"'IBM Plex Mono',monospace", size:12 }, callbacks:{ label:function(i) { return ' ' + i.raw.toFixed(1) + '%'; } } } },
+          scales: {
+            x: { grid:{ color:'rgba(255,255,255,0.04)' }, ticks:Object.assign({ maxTicksLimit:10, maxRotation:0 }, tick), border:{ color:'rgba(255,255,255,0.07)' } },
+            y: { min:yMin, max:yMax, grid:{ color:'rgba(255,255,255,0.04)' }, ticks:Object.assign({ callback:function(v) { return v + '%'; } }, tick), border:{ color:'rgba(255,255,255,0.07)' } }
+          } }
+      });
+    } catch(err) {
+      td.innerHTML = '<div class="panel-loading">Failed to load price data.</div>';
+      console.error(err);
+    }
+  }
+
+  function showState(state) {
+    const box = document.getElementById('state-box');
+    document.getElementById('grid-wrap').style.display = 'none';
+    box.style.display = 'flex';
+    if(state === 'empty') {
+      box.innerHTML = '<div class="state-title">NO COUNTRIES FOUND</div><div class="state-sub">Try a different search, or switch Events to All.</div>';
+    } else if(state === 'error') {
+      box.innerHTML = '<div class="state-title">ERROR LOADING DATA</div><div class="state-sub">Could not reach the server. Please try again.</div>';
+    }
+  }
+
+  init();
+</script>
+<div style="padding:12px 16px; text-align:center; font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8a9099; letter-spacing:0.04em; border-top:1px solid rgba(255,255,255,0.07);">Questions? <a href="mailto:Info@OpenMindData.io" style="color:#00b87a; text-decoration:none; border-bottom:1px solid rgba(0,184,122,0.3);">Info@OpenMindData.io</a></div>
+<div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8a9099; letter-spacing:0.04em; margin-top:4px; text-align:center;">&copy; 2026 Open Mind Data LLC &nbsp;·&nbsp; <a href="https://www.openminddata.io" target="_blank" style="color:#00b87a; text-decoration:none; border-bottom:1px solid rgba(0,184,122,0.3);">openminddata.io</a></div>
+</body>
+</html>
